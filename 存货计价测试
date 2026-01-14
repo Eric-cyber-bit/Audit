@@ -1,0 +1,55 @@
+import pandas as pd
+
+# 读取Excel数据（替换为你的文件路径）
+file_path = r"C:\Users\17755\Desktop\存货计价测试.xlsx"
+df = pd.read_excel(file_path)
+
+# 初始化结果列表和期初数据（根据实际审计底稿修改期初数）
+result = []
+begin_qty = 17   # 期初结存数量
+begin_amt = 137743.61  # 期初结存金额
+
+# 按会计期间分组计算
+for period, group in df.groupby("会计期间"):
+    # 计算当期总收入数量、总收入金额
+    total_income_qty = group["收入数量"].sum()
+    total_income_amt = group["收入金额"].sum()
+    
+    # 计算当期总发出数量
+    total_issue_qty = group["发出数量"].sum()
+    
+    # 计算月末加权平均单价
+    total_qty = begin_qty + total_income_qty
+    total_amt = begin_amt + total_income_amt
+    avg_price = total_amt / total_qty if total_qty != 0 else 0  # 避免除以0
+    
+    # 计算当期发出金额、期末结存
+    total_issue_amt = total_issue_qty * avg_price
+    end_qty = total_qty - total_issue_qty
+    end_amt = end_qty * avg_price
+    
+    # 保存当期计价结果
+    result.append({
+        "会计期间": period,
+        "加权平均单价(元)": round(avg_price, 2),
+        "期初结存数量": begin_qty,
+        "期初结存金额(元)": round(begin_amt, 2),
+        "当期收入数量": total_income_qty,
+        "当期收入金额(元)": total_income_amt,
+        "当期发出数量": total_issue_qty,
+        "当期发出金额(元)": round(total_issue_amt, 2),
+        "期末结存数量": end_qty,
+        "期末结存金额(元)": round(end_amt, 2)
+    })
+    
+    # 更新下期期初数据（滚动结转）
+    begin_qty, begin_amt = end_qty, end_amt
+
+# 生成结果表格并保存到桌面
+result_df = pd.DataFrame(result)
+save_path = r"C:\Users\17755\Desktop\存货计价测试.xlsx"
+result_df.to_excel(save_path, index=False)
+
+print("存货计价计算完成！结果已保存至：", save_path)
+print("\n计价结果预览：")
+print(result_df[["会计期间", "加权平均单价(元)", "当期发出金额(元)", "期末结存金额(元)"]])
